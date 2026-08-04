@@ -1,0 +1,29 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Réécriture indispensable pour une SPA React Router : toute URL profonde (ex. /tables, /catalogue)
+# doit renvoyer index.html plutôt qu'une erreur 404 Netlify — React Router prend ensuite le relais
+# côté client. Doublé par public/_redirects (format legacy Netlify, lu même sans ce fichier TOML).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # CSP volontairement permissive sur connect-src : l'URL de l'API est configurable par variable
+    # d'environnement (VITE_API_URL), donc non connue à l'avance ici — à restreindre à ton domaine
+    # d'API précis une fois celui-ci fixé, pour une sécurité renforcée.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: wss:;"
+
+# Les ressources statiques versionnées (hash dans le nom de fichier, générées par Vite) peuvent être
+# mises en cache longtemps sans risque — un nouveau déploiement produit toujours de nouveaux noms.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
